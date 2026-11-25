@@ -6,11 +6,14 @@
   "scripts": {
     "test:android": "node scripts/run-suite.mjs",
     "test:android:splash": "node scripts/run-suite.mjs --suite splash",
-    "test:android:main": "node scripts/run-suite.mjs --suite mainScreen",
+    "test:android:main": "node scripts/run-suite.mjs --suite main",
     "test:android:paywall": "node scripts/run-suite.mjs --suite paywall",
     "test:android:offline": "node scripts/run-suite.mjs --suite offline",
+    "test:android:bugs": "node scripts/run-suite.mjs --suite knownBugs",
+    "test:android:selfcheck": "node scripts/run-suite.mjs --suite selfcheck",
     "test:unit": "tsx --test scripts/framework.check.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "report": "node scripts/junit-to-html.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.19.1",

@@ -1,5 +1,7 @@
 # App binary
 
-Put the assignment build here as `app-debug.apk`.
+`app-debug.apk` is the assignment build (`com.zipo.interviewproject` 1.0, versionCode 1), committed so that CI and a clean emulator can install it. sha256 starts with `6f252a828e0e7b12`.
 
-The local Pixel 9 Pro session can run without this file when `com.zipo.interviewproject` is already installed and `ANDROID_APP` is unset. GitHub Actions installs this file onto a Play emulator. A secret `ANDROID_APP_URL` is the other way to supply the same APK in CI.
+Appium installs it only when the package is missing or older on the device (`noReset: true`), so a local run uses the app that is already installed. Another build: set `ANDROID_APP` in `.env`.
+
+The self-check suite needs a debuggable build (`run-as` freezes the app to cause an ANR). `app-debug.apk` is one.

@@ -1,34 +1,27 @@
-import { appData } from '../data/app-data';
-import { AppHelper, setAirplane } from '../helpers/app-helper';
-import { CrashWatcher, watchProcess } from '../helpers/crash-watcher';
+import 'mocha';
+import { it } from '../helpers/crash-guard';
 import { Pages } from '../helpers/page-factory';
-import { visibleTexts } from '../helpers/screen-text';
+import { AppHelper } from '../helpers/app-helper';
+import { splashData } from '../data/app-data';
 
-describe('Offline launch', () => {
-  beforeEach(async () => {
-    await CrashWatcher.mark();
-  });
+describe('Offline', function () {
+  this.timeout(120000);
+
+  const { splashPage, mainPage, paywallPage } = Pages;
 
   afterEach(async () => {
-    await setAirplane(false).catch(() => undefined);
+    // AppHelper.offline() already restores the network; this covers a failure inside its own setup
+    await AppHelper.setAirplaneMode(false).catch(() => undefined);
   });
 
-  watchProcess();
-
-  it('[UC-OFFLINE][TC-01] Launch with the network off does not crash', async () => {
-    await setAirplane(true);
-    try {
+  it('[UC-OFFLINE][TC-OFF-001] In airplane mode the app starts, reaches Main and opens the paywall', async () => {
+    await AppHelper.offline(async () => {
       await AppHelper.coldStart();
-      const downloadVisible = await Pages.main().downloadIsVisible();
-      const texts = await visibleTexts();
-      const offlineCopy = appData.offlinePattern.test(texts.join('\n'));
-      if (!downloadVisible && !offlineCopy) {
-        throw new Error(
-          `Offline launch showed neither Download nor an offline message. Texts: ${texts.slice(0, 12).join(' | ')}`,
-        );
-      }
-    } finally {
-      await setAirplane(false);
-    }
+      await splashPage.expectShown('offline cold start');
+      await mainPage.expectOpened(splashData.budgetMs, 'offline');
+      await mainPage.tapDownload();
+      await paywallPage.expectOpened('offline');
+      await paywallPage.verifyContent();
+    });
   });
 });

@@ -1,61 +1,56 @@
-import { appData } from '../data/app-data';
 import { findCrash, afterMarker } from '../ai/analysis';
+import { appData } from '../data/app-data';
 import { adb } from './adb';
 
+export interface CrashSignal {
+  kind: 'crash' | 'anr';
+  line: string;
+  message: string;
+}
+
+const MARKER_TAG = 'ZipoE2E';
+
+/**
+ * Watches logcat for a crash or ANR of the app under test. mark() clears the device log at the start of each
+ * test (wdio beforeTest), so the log read later belongs to that test only. A crash is detected by its log line,
+ * not by a missing process: the tests stop the app themselves (cold start), and that is not a crash.
+ */
 export class CrashWatcher {
   private static marker = '';
 
-  static async mark(): Promise<void> {
-    this.marker = `MARK-${Date.now()}`;
+  static get packageName(): string {
+    return process.env.APP_PACKAGE || appData.package;
+  }
+
+  /** Starts a new watch window: clears logcat and writes a marker line. */
+  static async mark(label = ''): Promise<void> {
+    this.marker = `${MARKER_TAG} start ${Date.now()} ${label}`.trim();
     await adb(['logcat', '-c']).catch(() => undefined);
-    await adb(['shell', 'log', '-t', 'ZipoQa', this.marker]).catch(() => undefined);
+    await adb(['shell', 'log', '-t', MARKER_TAG, `"${this.marker}"`]).catch(() => undefined);
   }
 
-  static async inspect(): Promise<{ message: string } | null> {
-    const packageName = process.env.APP_PACKAGE || appData.package;
-    const logcat = await this.readLogcat();
-    const slice = afterMarker(logcat, this.marker);
-    const crashLine = findCrash(slice, packageName);
-    const dead = await this.processMissing(packageName);
-    if (!crashLine && !dead) return null;
-    const parts = ['App crash or ANR detected.'];
-    if (crashLine) parts.push(crashLine);
-    if (dead) parts.push('The app process is not running.');
-    return { message: parts.join(' ') };
+  /** Logcat since the last mark() (the whole buffer is cleared then, so this is the log of the current test). */
+  static async logSinceMark(maxLines = 4000): Promise<string> {
+    const result = await adb(['logcat', '-d', '-v', 'threadtime', '-t', String(maxLines)]).catch(() => null);
+    return afterMarker(result?.stdout ?? '', this.marker);
   }
 
-  private static async readLogcat(): Promise<string> {
-    try {
-      const result = await adb(['logcat', '-d', '-t', '800']);
-      if (result.stdout.trim()) return result.stdout;
-    } catch {
-      // Fall through to the driver log buffer.
-    }
-    try {
-      const entries = (await driver.getLogs('logcat')) as Array<{ level?: string; message?: string }>;
-      return entries.map((entry) => `${entry.level ?? ''} ${entry.message ?? ''}`).join('\n');
-    } catch {
-      return '';
-    }
+  static async inspect(): Promise<CrashSignal | null> {
+    const line = findCrash(await this.logSinceMark(), this.packageName);
+    if (!line) return null;
+    const kind = /ANR|am_anr/.test(line) ? 'anr' : 'crash';
+    const what = kind === 'anr' ? 'stopped responding (ANR)' : 'crashed';
+    return { kind, line, message: `The app ${what} during this test.\n  ${line}\n  See logcat.txt in the test artifacts.` };
   }
 
-  private static async processMissing(packageName: string): Promise<boolean> {
-    try {
-      const result = await adb(['shell', 'pidof', packageName]);
-      if (result.code === 0) return result.stdout.trim().length === 0;
-      if (result.code === 1 && result.stdout.trim().length === 0) return true;
-      return false;
-    } catch {
-      return false;
-    }
+  /** Fails when the app crashed or hung since the last mark(). */
+  static async assertNoCrash(): Promise<void> {
+    const signal = await this.inspect();
+    if (signal) throw new Error(signal.message);
   }
-}
 
-export function watchProcess(): void {
-  afterEach(async function watch() {
-    const crash = await CrashWatcher.inspect();
-    if (crash && this.currentTest?.state !== 'failed') {
-      throw new Error(crash.message);
-    }
-  });
+  /** Self-check only: accepts the crash that was caused on purpose and starts a clean window. */
+  static async acknowledge(): Promise<void> {
+    await this.mark('after an expected crash');
+  }
 }

@@ -3,15 +3,15 @@ import PaywallPage from '../pageobjects/paywall.page';
 import SplashPage from '../pageobjects/splash.page';
 
 class PageFactory {
-  static splash(): SplashPage {
+  static get splashPage() {
     return new SplashPage();
   }
 
-  static main(): MainPage {
+  static get mainPage() {
     return new MainPage();
   }
 
-  static paywall(): PaywallPage {
+  static get paywallPage() {
     return new PaywallPage();
   }
 }
