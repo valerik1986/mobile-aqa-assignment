@@ -1,0 +1,116 @@
+name: Android E2E
+
+on:
+  push:
+    paths:
+      - e2e-mobile-tests/**
+      - .github/workflows/android-e2e.yml
+  pull_request:
+    paths:
+      - e2e-mobile-tests/**
+      - .github/workflows/android-e2e.yml
+  workflow_dispatch:
+    inputs:
+      api-level:
+        description: Android API level for the Play system image
+        default: "35"
+      profile:
+        description: Emulator profile (pixel_6, Nexus 6, …)
+        default: pixel_6
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e-mobile-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e-mobile-tests/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  emulator:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e-mobile-tests/package-lock.json
+      - name: Install test dependencies
+        working-directory: e2e-mobile-tests
+        run: npm ci
+      - name: Resolve APK
+        env:
+          ANDROID_APP_URL: ${{ secrets.ANDROID_APP_URL }}
+        run: |
+          set -euo pipefail
+          dest=e2e-mobile-tests/apps/android/app-debug.apk
+          mkdir -p e2e-mobile-tests/apps/android
+          if [ -f "$dest" ]; then
+            exit 0
+          fi
+          if [ -n "${ANDROID_APP_URL}" ]; then
+            curl -fsSL "$ANDROID_APP_URL" -o "$dest"
+            exit 0
+          fi
+          echo "Put app-debug.apk in e2e-mobile-tests/apps/android or set the ANDROID_APP_URL secret."
+          exit 1
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the suite on a Play emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ github.event.inputs.api-level || '35' }}
+          target: google_apis_playstore
+          arch: x86_64
+          profile: ${{ github.event.inputs.profile || 'pixel_6' }}
+          cores: 2
+          ram-size: 3072
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back none
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            serial=$(adb devices | awk '/^emulator-/{print $1; exit}')
+            api="${{ github.event.inputs.api-level || '35' }}"
+            case "$api" in
+              34) version=14 ;;
+              35) version=15 ;;
+              36) version=16 ;;
+              *) version="$api" ;;
+            esac
+            cd e2e-mobile-tests
+            ANDROID_UDID="$serial" \
+            EMULATOR_NAME="$serial" \
+            EMULATOR_VERSION="$version" \
+            ANDROID_APP="./apps/android/app-debug.apk" \
+            NO_RESET=true \
+            AUTO_GRANT_PERMISSIONS=true \
+            PLATFORM=Android \
+            npm run test:android
+      - name: Upload screenshot, logcat, and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e-${{ github.event.inputs.api-level || '35' }}-${{ github.event.inputs.profile || 'pixel_6' }}
+          if-no-files-found: ignore
+          path: |
+            e2e-mobile-tests/artifacts/**
+            e2e-mobile-tests/reports/**
