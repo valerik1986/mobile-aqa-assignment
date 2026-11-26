@@ -12,11 +12,6 @@ const ACTION_BUTTON: Record<PaywallAction, string> = {
 /** A toast stays about 2 s (Toast.LENGTH_SHORT); it is looked for right after the tap. */
 const TOAST_TIMEOUT_MS = 3000;
 
-/**
- * Paywall: a dialog over Main ("Premium"), opened by any DOWNLOAD. Billing is off in this build: SUBSCRIBE,
- * PURCHASE and RESTORE show a "(no-op)" toast and close the dialog; NOT NOW closes it without a toast.
- * Cases: TC-PAY-*.
- */
 export class PaywallPage extends BasePage {
   protected selectors = paywallLocators;
 
@@ -29,13 +24,11 @@ export class PaywallPage extends BasePage {
     return this.isDisplayed('title');
   }
 
-  /** The paywall has gone (waits for it to close). */
   async expectClosed(context: string): Promise<this> {
     await this.expectDisplayed('title', false, `${context}: the paywall must close`);
     return this;
   }
 
-  /** TC-PAY-001: title, message, four buttons with their labels, all enabled. */
   async verifyContent(): Promise<this> {
     const { buttons } = paywallData;
     await this.expectTexts('Paywall texts mismatch', [
@@ -60,7 +53,6 @@ export class PaywallPage extends BasePage {
     return this.tap('notNowButton');
   }
 
-  /** Taps the dimmed area below the dialog, on the row titles (not on a button of the list). */
   async tapOutside(): Promise<this> {
     const dialog = await this.getElement('dialog');
     const { y } = await dialog.getLocation();
@@ -71,7 +63,6 @@ export class PaywallPage extends BasePage {
     return this;
   }
 
-  /** The toast `expected` is shown right after an action. */
   async expectToast(expected: string, context: string): Promise<this> {
     const toast = $(this.resolveSelector('toast'));
     const shown = await toast.waitForExist({ timeout: TOAST_TIMEOUT_MS, interval: 100 }).then(() => true, () => false);
@@ -83,7 +74,6 @@ export class PaywallPage extends BasePage {
     return this;
   }
 
-  /** No toast appears for `windowMs` (NOT NOW must close silently). Costs the whole window. */
   async expectNoToast(context: string, windowMs = 1500): Promise<this> {
     const toast = $(this.resolveSelector('toast'));
     const shown = await toast.waitForExist({ timeout: windowMs, interval: 100 }).then(() => true, () => false);
@@ -91,7 +81,6 @@ export class PaywallPage extends BasePage {
     return this;
   }
 
-  /** Waits until the toast of the previous action has gone, so the next check reads a fresh one. */
   async waitForToastGone(): Promise<this> {
     await $(this.resolveSelector('toast'))
       .waitForExist({ timeout: 5000, interval: 200, reverse: true })

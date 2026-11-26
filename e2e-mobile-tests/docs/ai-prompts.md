@@ -6,9 +6,9 @@ Two kinds of AI use: AI that **wrote code** (a coding agent, prompts in part 1),
 
 The suite was built with coding agents in two sessions. Their output was reviewed and run on the emulator before each commit; nothing below was committed unrun.
 
-### Session 1 — first version (Cursor agent, commits `b15d380`, `009cfac`)
+### Session 1 — first version (Cursor agent)
 
-The emulator was not reachable from that session, so the agent wrote the plan and the suite without seeing the app. Its guesses (a Google Play billing sheet, a single Download button found by text) turned out wrong; session 2 replaced them.
+The emulator was not reachable from that session, so the agent wrote the plan and the suite without seeing the app. The plan was committed before the tests. Its guesses (a Google Play billing sheet, a single Download button found by text) turned out wrong; session 2 replaced them.
 
 ```text
 Build a WDIO and Appium UiAutomator2 suite for a three-screen Android app

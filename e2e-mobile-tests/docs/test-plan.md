@@ -1,6 +1,6 @@
 # Test plan — `com.zipo.interviewproject`
 
-The first version of this plan (commit `b15d380`) was written before the app could be opened. This version is based on a hands-on session on the Pixel 9 Pro emulator (Android 16, Google Play image) on 2026-11-25. The changes are listed at the end.
+The first version of this plan was written and committed before the app could be opened, and before any test code. This version is based on a hands-on session on the Pixel 9 Pro emulator (Android 16, Google Play image) on 2026-11-25, and was committed before the tests were rewritten against what that session found. The changes are listed at the end. Git history shows that order.
 
 ## What the app is
 

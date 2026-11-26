@@ -11,7 +11,6 @@ export interface PlatformLocator {
 export type Locator = string | PlatformLocator;
 export type Locators = Record<string, Locator>;
 
-/** Throws one error listing every mismatch (checks that report all differences at once). */
 export function throwIfMismatches(what: string, mismatches: string[]): void {
   if (mismatches.length) throw new Error(`${what}:\n  ${mismatches.join('\n  ')}`);
 }
@@ -19,11 +18,6 @@ export function throwIfMismatches(what: string, mismatches: string[]): void {
 const DEFAULT_TIMEOUT_MS = Number(process.env.E2E_DEFAULT_TIMEOUT_MS || '5000');
 const WAIT_INTERVAL_MS = 100;
 
-/**
- * Shared page-object base (same shape as the team's other mobile suite): named locators per platform,
- * waits with readable errors, exact-text checks, gestures. Screenshots and logcat of a failed test are
- * saved by the afterTest hook (helpers/failure-artifacts.ts), not here.
- */
 export default abstract class BasePage {
   protected abstract selectors: Locators;
 
@@ -31,8 +25,6 @@ export default abstract class BasePage {
 
   private readonly selectorCache: Map<string, string> = new Map();
 
-  /* ==================== PLATFORM ==================== */
-  /** Platform of the running session, read lazily: page objects are created before the session exists. */
   protected get platform(): DeviceType {
     if (browser.isIOS) return 'iOS';
     if (browser.isAndroid) return 'Android';
@@ -44,13 +36,11 @@ export default abstract class BasePage {
     return this.platform === 'Android';
   }
 
-  /** Device name from session capabilities; diagnostics only. */
   protected get deviceName(): string {
     const caps = browser.capabilities as Record<string, unknown>;
     return String(caps['appium:deviceName'] ?? caps.deviceName ?? 'unknown');
   }
 
-  /* ==================== SELECTORS ==================== */
   protected $(name: string): ChainablePromiseElement {
     return $(this.resolveSelector(name));
   }
@@ -80,7 +70,6 @@ export default abstract class BasePage {
     return this.$(name);
   }
 
-  /* ==================== WAITING ==================== */
   async waitForDisplayed(name: string, timeout = this.DEFAULT_TIMEOUT, context = ''): Promise<this> {
     await this.$(name).waitForDisplayed({
       timeout,
@@ -99,7 +88,6 @@ export default abstract class BasePage {
     return this.$(name);
   }
 
-  /* ==================== CHECKS ==================== */
   async getExactText(name: string): Promise<string> {
     const el = await this.getElement(name);
     return (await el.getAttribute(this.isAndroid ? 'text' : 'label')) ?? '';
@@ -115,7 +103,6 @@ export default abstract class BasePage {
     return this;
   }
 
-  /** Exact texts of several elements; all mismatches in one error (`what` heads it). */
   protected async expectTexts(what: string, expected: Array<[name: string, text: string]>): Promise<this> {
     const mismatches: string[] = [];
     for (const [name, text] of expected) {
@@ -168,7 +155,6 @@ export default abstract class BasePage {
     return this;
   }
 
-  /* ==================== ACTIONS ==================== */
   async tap(name: string): Promise<this> {
     await (await this.getElement(name)).click();
     return this;
@@ -219,7 +205,6 @@ export default abstract class BasePage {
     return this;
   }
 
-  /** Centre of the element `selector` (any WDIO selector). */
   protected async centerOf(selector: string): Promise<{ x: number; y: number }> {
     const el = $(selector);
     const { x, y } = await el.getLocation();
@@ -227,8 +212,7 @@ export default abstract class BasePage {
     return { x: x + width / 2, y: y + height / 2 };
   }
 
-  /* ==================== SCROLLING ==================== */
-  /** One vertical swipe in the middle of the screen; `up` moves the content up (shows what is below). */
+  /** `up` moves the content up and shows what is below. */
   async scrollContent(direction: 'up' | 'down' = 'up'): Promise<this> {
     const { width, height } = (await browser.getWindowSize()) as { width: number; height: number };
     const x = Math.round(width / 2);
@@ -254,10 +238,6 @@ export default abstract class BasePage {
     return this;
   }
 
-  /**
-   * Scrolls until the element (`selector`, any WDIO selector) is displayed: first down (it may be below),
-   * then back up. Fails after `maxSwipes` in each direction.
-   */
   async scrollUntilDisplayed(selector: string, maxSwipes = 5): Promise<ChainablePromiseElement> {
     const el = $(selector);
     for (const direction of ['up', 'down'] as const) {
@@ -269,8 +249,6 @@ export default abstract class BasePage {
     throw new Error(`"${selector}" is not displayed after ${maxSwipes} swipes down and up`);
   }
 
-  /* ==================== NAVIGATION ==================== */
-  /** System Back. Callers wait for the screen they expect next; there is no fixed pause here. */
   async pressBack(): Promise<this> {
     if (this.isAndroid) {
       await (browser as unknown as { pressKeyCode(code: number): Promise<void> }).pressKeyCode(4);

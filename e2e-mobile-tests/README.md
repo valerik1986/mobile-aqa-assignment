@@ -29,7 +29,7 @@ Defaults match the local Pixel 9 Pro (`emulator-5554`, Android 16). Another devi
 | `npm run test:unit` | framework rules, no device: crash / ANR parsing, failure classes, AI guards, report, conventions | 1 s |
 | `npm run typecheck` | TypeScript | |
 
-**Last local results (2026-11-25, Pixel 9 Pro emulator, Android 16):** default suite 17/17 in 3 of 4 runs; the one failure was the old stopwatch version of TC-SPL-002 (11.4 s against a 10 s budget, see "Time is measured by the device" below). The system-log timing that replaced it is covered by unit tests on real log lines but has not had a device run yet. Self-check 4/4; known bugs 0/2 (as expected); unit 25/25.
+**Last local results (2026-11-25, Pixel 9 Pro emulator, Android 16):** default suite 17/17 in 3 of 4 runs; the one failure was the old stopwatch version of TC-SPL-002 (11.4 s against a 10 s budget, see "Time is measured by the device" below). Splash re-run the same day with the system-log timing: 5/5 in 36 s. TC-SPL-002 measured launch → Main at 4449 ms against the 8 s budget (splash on screen 3051 ms; the test clock on that run was 6188 ms). Self-check 4/4; known bugs 0/2 (as expected); unit 25/25.
 
 ## Why WebdriverIO + Appium
 
@@ -45,7 +45,7 @@ Cost: Appium is slower than Espresso (a cold start per test, ~3.5 min for 17 tes
 ```text
 test/
   data/app-data.ts           texts and numbers of the app (from the APK's string resources), time budgets
-  locators/*-locators.ts     one file per screen; ids checked in page source, with the date
+  locators/*-locators.ts     one file per screen; resource ids taken from page source
   pageobjects/
     base.page.ts             waits, exact-text checks, gestures, readable errors (shared with the team's other mobile suite)
     splash|main|paywall.page.ts  expectOpened(), verify…(), actions
@@ -60,7 +60,7 @@ test/
 scripts/                     one-command runner, CI script, JUnit → HTML report, framework unit checks
 ```
 
-To add a screen: put its ids in `locators/<screen>-locators.ts` (take them from page source, note the date), its texts in `data/`, a page object with `expectOpened()` and `verify…()`, a getter in `page-factory.ts`, and a spec that imports `it` from `helpers/crash-guard`. `npm run test:unit` fails if a spec uses the plain Mocha `it`, has a title without `[UC-…][TC-…]`, or calls `pause()`.
+To add a screen: put its ids in `locators/<screen>-locators.ts` (take them from page source), its texts in `data/`, a page object with `expectOpened()` and `verify…()`, a getter in `page-factory.ts`, and a spec that imports `it` from `helpers/crash-guard`. `npm run test:unit` fails if a spec uses the plain Mocha `it`, has a title without `[UC-…][TC-…]`, or calls `pause()`.
 
 Rules the code follows:
 
@@ -149,7 +149,7 @@ Trade-offs: the model sees a redacted excerpt, not the device, so it can be conf
 
 ## What I would do next
 
-1. Run TC-SPL-002 with the system-log timing on the device (it has only unit tests so far), then the workflow on GitHub, and tune the CI time budgets from real timings.
+1. Run the workflow on GitHub and tune the CI time budgets from the emulator timings.
 2. With a build that has billing on: a signed-in device job with a license-tester account (the checklist above).
 3. Process death with the paywall open ("Don't keep activities" plus `am kill`), and dark mode / large font as automated screenshots with a tolerance, once there is a baseline per device.
 4. Accessibility checks from the page source (content descriptions, touch target size), which would have caught BUG-004 automatically.
