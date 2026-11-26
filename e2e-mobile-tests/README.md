@@ -16,7 +16,9 @@ Boot an Android emulator with Google Play (or plug in a device), then from this 
 npm run test:android
 ```
 
-That one command installs dependencies on the first run, checks that `adb` sees the device and that port 4723 is free, starts Appium, runs the suite, and writes `reports/index.html`. Needs Node.js 22+ and Android platform-tools (`adb`) on `PATH`. The APK is in `apps/android/` and is installed only if the app is missing.
+That one command installs dependencies on the first run, checks that `adb` sees the device and that port 4723 is free, starts Appium, runs the suite, and writes the HTML report. Needs Node.js 22+ and Android platform-tools (`adb`) on `PATH`. The APK is in `apps/android/` and is installed only if the app is missing.
+
+Open `reports/index.html` in a browser. `reports/` is gitignored, so the file exists only after a local run. On CI the same HTML is uploaded with the job artifacts. A failed row links to that test's screenshot, logcat and summary under `artifacts/`.
 
 Defaults match the local Pixel 9 Pro (`emulator-5554`, Android 16). Another device: copy `.env.example` to `.env`.
 

@@ -17,3 +17,5 @@ Run locally, with an Android emulator booted:
 cd e2e-mobile-tests
 npm run test:android
 ```
+
+The HTML report is `e2e-mobile-tests/reports/index.html` after that run. The folder is gitignored; CI uploads the same file as a job artifact.
